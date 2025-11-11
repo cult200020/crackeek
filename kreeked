@@ -1,0 +1,309 @@
+local SafeBackpackUI = {}
+
+do
+    local Players = game:GetService("Players")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local Workspace = game:GetService("Workspace")
+    local player = Players.LocalPlayer
+    local invData = player:WaitForChild("InvData")
+    local ScreenGui = nil
+
+    local swimConnection = nil
+    local selectedSafeItems = {}
+    local selectedBackpackItems = {}
+
+    local function getInvItemNames()
+        local t = {}
+        if not invData then return t end
+        for _, v in ipairs(invData:GetChildren()) do
+            if v.Name ~= "Fist" and v.Name ~= "Phone" then
+                table.insert(t, v.Name)
+            end
+        end
+        return t
+    end
+
+    local function getBackpackItemNames()
+        local t = {}
+        if not player.Backpack then return t end
+        for _, v in ipairs(player.Backpack:GetChildren()) do
+            if v.Name ~= "Fist" and v.Name ~= "Phone" then
+                table.insert(t, v.Name)
+            end
+        end
+        return t
+    end
+
+    local function createGUI()
+        ScreenGui = Instance.new("ScreenGui")
+        ScreenGui.Name = "SafeAndBackpackUI"
+        ScreenGui.ResetOnSpawn = false
+        ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+        local MainFrame = Instance.new("Frame")
+        MainFrame.Size = UDim2.new(0, 360, 0, 160)
+        MainFrame.Position = UDim2.new(0.5, -180, 0.5, -80)
+        MainFrame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        MainFrame.Active = true
+        MainFrame.Draggable = true
+        MainFrame.Parent = ScreenGui
+        Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+        local Title = Instance.new("TextLabel", MainFrame)
+        Title.Size = UDim2.new(1, 0, 0, 24)
+        Title.Text = "🏦 Safe & 🎒 Backpack"
+        Title.BackgroundTransparency = 1
+        Title.Font = Enum.Font.GothamBold
+        Title.TextColor3 = Color3.new(1, 1, 1)
+        Title.TextSize = 14
+
+        local SafeFrame = Instance.new("Frame", MainFrame)
+        SafeFrame.Size = UDim2.new(0.5, -6, 1, -30)
+        SafeFrame.Position = UDim2.new(0, 4, 0, 24)
+        SafeFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+        Instance.new("UICorner", SafeFrame).CornerRadius = UDim.new(0, 8)
+
+        local SafeTitle = Instance.new("TextLabel", SafeFrame)
+        SafeTitle.Size = UDim2.new(1, 0, 0, 18)
+        SafeTitle.Text = "Safe"
+        SafeTitle.BackgroundTransparency = 1
+        SafeTitle.Font = Enum.Font.GothamBold
+        SafeTitle.TextColor3 = Color3.new(1, 1, 1)
+        SafeTitle.TextSize = 13
+
+        local SafeList = Instance.new("ScrollingFrame", SafeFrame)
+        SafeList.Position = UDim2.new(0, 4, 0, 18)
+        SafeList.Size = UDim2.new(1, -8, 1, -44)
+        SafeList.CanvasSize = UDim2.new(0, 0, 0, 0)
+        SafeList.ScrollBarThickness = 6
+        SafeList.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        SafeList.BorderSizePixel = 0
+        local SafeLayout = Instance.new("UIListLayout", SafeList)
+        SafeLayout.Padding = UDim.new(0, 2)
+
+        local GrabButton = Instance.new("TextButton", SafeFrame)
+        GrabButton.Size = UDim2.new(1, -8, 0, 20)
+        GrabButton.Position = UDim2.new(0, 4, 1, -22)
+        GrabButton.Text = "Grab"
+        GrabButton.Font = Enum.Font.GothamBold
+        GrabButton.TextSize = 13
+        GrabButton.TextColor3 = Color3.new(1, 1, 1)
+        GrabButton.BackgroundColor3 = Color3.fromRGB(220,0,0)
+        Instance.new("UICorner", GrabButton).CornerRadius = UDim.new(0, 6)
+
+        local BackpackFrame = Instance.new("Frame", MainFrame)
+        BackpackFrame.Size = UDim2.new(0.5, -6, 1, -30)
+        BackpackFrame.Position = UDim2.new(0.5, 2, 0, 24)
+        BackpackFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+        Instance.new("UICorner", BackpackFrame).CornerRadius = UDim.new(0, 8)
+
+        local BackpackTitle = Instance.new("TextLabel", BackpackFrame)
+        BackpackTitle.Size = UDim2.new(1, 0, 0, 18)
+        BackpackTitle.Text = "Backpack"
+        BackpackTitle.BackgroundTransparency = 1
+        BackpackTitle.Font = Enum.Font.GothamBold
+        BackpackTitle.TextColor3 = Color3.new(1, 1, 1)
+        BackpackTitle.TextSize = 13
+
+        local BackpackList = Instance.new("ScrollingFrame", BackpackFrame)
+        BackpackList.Position = UDim2.new(0, 4, 0, 18)
+        BackpackList.Size = UDim2.new(1, -8, 1, -44)
+        BackpackList.CanvasSize = UDim2.new(0, 0, 0, 0)
+        BackpackList.ScrollBarThickness = 6
+        BackpackList.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        BackpackList.BorderSizePixel = 0
+        local BackpackLayout = Instance.new("UIListLayout", BackpackList)
+        BackpackLayout.Padding = UDim.new(0, 2)
+
+        local StoreButton = Instance.new("TextButton", BackpackFrame)
+        StoreButton.Size = UDim2.new(1, -8, 0, 20)
+        StoreButton.Position = UDim2.new(0, 4, 1, -22)
+        StoreButton.Text = "Store"
+        StoreButton.Font = Enum.Font.GothamBold
+        StoreButton.TextSize = 13
+        StoreButton.TextColor3 = Color3.new(1, 1, 1)
+        StoreButton.BackgroundColor3 = Color3.fromRGB(220,0,0)
+        Instance.new("UICorner", StoreButton).CornerRadius = UDim.new(0, 6)
+
+        local function refreshSafeList()
+            if not SafeList or not invData then return end
+            for _, c in ipairs(SafeList:GetChildren()) do
+                if c:IsA("TextButton") then c:Destroy() end
+            end
+            local items = getInvItemNames()
+            for _, n in ipairs(items) do
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(1, -12, 0, 20)
+                b.Text = n
+                b.Font = Enum.Font.Gotham
+                b.TextSize = 12
+                b.TextColor3 = Color3.new(1,1,1)
+                b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+                b.Parent = SafeList
+                Instance.new("UICorner", b).CornerRadius = UDim.new(0,5)
+                b.MouseButton1Click:Connect(function()
+                    table.insert(selectedSafeItems, n)
+                    b.BackgroundColor3 = Color3.fromRGB(220,0,0)
+                end)
+            end
+            SafeList.CanvasSize = UDim2.new(0, 0, 0, (#items * 22))
+        end
+
+        local function refreshBackpackList()
+            if not BackpackList or not player.Backpack then return end
+            for _, c in ipairs(BackpackList:GetChildren()) do
+                if c:IsA("TextButton") then c:Destroy() end
+            end
+            local items = getBackpackItemNames()
+            for _, n in ipairs(items) do
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(1, -12, 0, 20)
+                b.Text = n
+                b.Font = Enum.Font.Gotham
+                b.TextSize = 12
+                b.TextColor3 = Color3.new(1,1,1)
+                b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+                b.Parent = BackpackList
+                Instance.new("UICorner", b).CornerRadius = UDim.new(0,5)
+                b.MouseButton1Click:Connect(function()
+                    table.insert(selectedBackpackItems, n)
+                    b.BackgroundColor3 = Color3.fromRGB(220,0,0)
+                end)
+            end
+            BackpackList.CanvasSize = UDim2.new(0, 0, 0, (#items * 22))
+        end
+
+        invData.ChildAdded:Connect(refreshSafeList)
+        invData.ChildRemoved:Connect(refreshSafeList)
+        player.Backpack.ChildAdded:Connect(refreshBackpackList)
+        player.Backpack.ChildRemoved:Connect(refreshBackpackList)
+
+        task.spawn(function()
+            task.wait(0)
+            refreshSafeList()
+            refreshBackpackList()
+        end)
+
+        getgenv().SwimMethod = false
+        swimConnection = task.spawn(function()
+            while task.wait() do
+                if getgenv().SwimMethod then
+                    local char = player.Character
+                    if char and char:FindFirstChild("Humanoid") then
+                        char.Humanoid:ChangeState(Enum.HumanoidStateType.FallingDown)
+                    end
+                end
+            end
+        end)
+
+        local function getSafeCFrame()
+            local safesFolder = Workspace:FindFirstChild("1# Map")
+                and Workspace["1# Map"]:FindFirstChild("2 Crosswalks")
+                and Workspace["1# Map"]["2 Crosswalks"]:FindFirstChild("Safes")
+            if not safesFolder then return nil end
+            local s = safesFolder:GetChildren()[1]
+            if not s then return nil end
+            local p = s.PrimaryPart or s:FindFirstChildWhichIsA("BasePart")
+            return p and (p.CFrame + Vector3.new(0,5,0)) or nil
+        end
+
+        local function doTeleport(item, source, suppressReturn)
+            local char = player.Character
+            if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+            local hrp = char.HumanoidRootPart
+            local old = hrp.CFrame
+            getgenv().SwimMethod = true
+            task.wait(1)
+            local safeCF = getSafeCFrame()
+            if not safeCF then getgenv().SwimMethod=false return end
+            hrp.CFrame = safeCF
+            task.wait(3)
+            local evt = ReplicatedStorage:WaitForChild("Inventory")
+            local safesFolder = Workspace["1# Map"]["2 Crosswalks"].Safes
+            evt:FireServer("Change", item, source, safesFolder:GetChildren()[1])
+            task.wait(0.05) -- 🔧 Reduced delay after remote fire (was 0.2)
+            if not suppressReturn then
+                hrp.CFrame = old
+                getgenv().SwimMethod = false
+            end
+        end
+
+        GrabButton.MouseButton1Click:Connect(function()
+            if #selectedSafeItems == 0 then return warn("Pick a Safe item") end
+            task.spawn(function()
+                local char = player.Character
+                if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+                local hrp = char.HumanoidRootPart
+                local originalPosition = hrp.CFrame
+
+                for i, item in ipairs(selectedSafeItems) do
+                    local suppressReturn = true
+                    doTeleport(item, "Inv", suppressReturn)
+                    task.wait(0.3) -- 🔧 Reduced delay between each item teleport (was 1)
+                end
+
+                hrp.CFrame = originalPosition
+                getgenv().SwimMethod = false
+            end)
+            selectedSafeItems = {}
+            for _, c in ipairs(SafeList:GetChildren()) do
+                if c:IsA("TextButton") then
+                    c.BackgroundColor3 = Color3.fromRGB(60,60,60)
+                end
+            end
+        end)
+
+        StoreButton.MouseButton1Click:Connect(function()
+            if #selectedBackpackItems == 0 then return warn("Pick a Backpack item") end
+            task.spawn(function()
+                local char = player.Character
+                if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+                local hrp = char.HumanoidRootPart
+                local originalPosition = hrp.CFrame
+
+                for i, item in ipairs(selectedBackpackItems) do
+                    local suppressReturn = true
+                    doTeleport(item, "Backpack", suppressReturn)
+                    task.wait(0.3) -- 🔧 Reduced delay between each item teleport (was 1)
+                end
+
+                hrp.CFrame = originalPosition
+                getgenv().SwimMethod = false
+            end)
+            selectedBackpackItems = {}
+            for _, c in ipairs(BackpackList:GetChildren()) do
+                if c:IsA("TextButton") then
+                    c.BackgroundColor3 = Color3.fromRGB(60,60,60)
+                end
+            end
+        end)
+
+        player.CharacterAdded:Connect(function(char)
+            selectedBackpackItems = {}
+            refreshBackpackList()
+        end)
+    end
+
+    local function removeGUI()
+        if ScreenGui then
+            ScreenGui:Destroy()
+            ScreenGui = nil
+        end
+        getgenv().SwimMethod = false
+        if swimConnection then
+            swimConnection = nil
+        end
+    end
+
+    function SafeBackpackUI:Enable()
+        if not ScreenGui then
+            createGUI()
+        end
+    end
+
+    function SafeBackpackUI:Disable()
+        removeGUI()
+    end
+end
+
+return SafeBackpackUI
